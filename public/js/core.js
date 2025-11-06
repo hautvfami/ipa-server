@@ -141,14 +141,18 @@
                 }
             });
             icons.sort().reverse()
+            var isHome = (window.location && window.location.pathname === '/')
+            var isApp = (window.location && window.location.pathname.indexOf('/app') === 0)
+            var rowClass = 'row' + ((isApp && row.current) ? ' current' : '')
             return `
-        <a class='row' onclick="${`goToLink(event, '/app?id=${row.id}')`}">
-            <img data-normal="${row.webIcon}" alt="">
+        <a class='${rowClass}' onclick="${`goToLink(event, '/app?id=${row.id}')`}">
+            <img class="icon" data-normal="${row.webIcon}" alt="">
             <div class="center">
             <div class="name">
-                ${row.name}
                 ${icons.map(t => `<img class="icon-tag ${t}" src="/img/${t}.svg">`).join('')}
-                ${row.current ? `<span class="tag">${langString('Current')}</span>` : ''}
+                &nbsp;
+                ${row.name}
+                ${(!isApp && row.current) ? `<span class="tag">${langString('Current')}</span>` : ''}
             </div>
             <div class="version">
                 <span>${row.version}(Build ${row.build})</span>
@@ -157,11 +161,11 @@
             <div class="date">${IPA.langString('Upload Date: ')} ${dayjs(row.date).fromNow()} | ${dayjs(row.date).format('HH:mm MM/DD/YY')}</div>
             </div>
 
-            <div class='col'>
+            ${isHome ? '' : `<div class='col'>
                 <div onclick="${onInstallClick(row)}" style="pointer-events:auto;" class="right">${IPA.langString('Download')}</div>
                 <br>
-                <div onclick="onClickDelete('${row.id}')" style="text-align: center;" class="version"> ${IPA.langString('Delete')} </div>
-            </div>
+                <div onclick=\"onClickDelete('${row.id}')\" style=\"text-align: center;\" class=\"version\"> ${IPA.langString('Delete')} </div>
+            </div>`}
       </div>
 
       </a>
