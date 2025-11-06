@@ -59,6 +59,9 @@
       font-weight: 100;
       color: #fff;
       margin: 2em 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
     }
 
     #info .delete {
@@ -95,6 +98,11 @@
   <div class="container py-4">
     <div id="info" class="mb-4"></div>
     <div id="list"></div>
+    <div id="bulk-actions" class="d-none"
+      style="position: sticky; bottom: 0; background: #fff; padding: .75rem; border-top: 1px solid #eee; display: flex; justify-content: space-between; align-items: center;">
+      <div><strong id="bulk-count">0</strong> selected</div>
+      <button id="bulk-delete" class="btn btn-danger btn-sm">Delete selected</button>
+    </div>
   </div>
   <script type="text/javascript">
 
@@ -146,6 +154,43 @@
 
         // start lazy load
         instance.update().check().handlers(true)
+
+        // wire selection/bulk actions
+        const selected = new Set()
+        const bulkBar = document.getElementById('bulk-actions')
+        const bulkCount = document.getElementById('bulk-count')
+        const bulkDelete = document.getElementById('bulk-delete')
+        function updateBulkBar() {
+          if (selected.size > 0) {
+            bulkBar.classList.remove('d-none')
+            bulkCount.textContent = selected.size
+          } else {
+            bulkBar.classList.add('d-none')
+          }
+        }
+        document.querySelectorAll('#list .item-select').forEach(cb => {
+          cb.addEventListener('change', (e) => {
+            const id = e.target.getAttribute('data-id')
+            if (e.target.checked) selected.add(id); else selected.delete(id)
+            updateBulkBar()
+          })
+        })
+        bulkDelete.onclick = () => {
+          if (!confirm(IPA.langString('Confirm to Delete?'))) return
+          const ids = Array.from(selected)
+            ; (async () => {
+              for (const id of ids) {
+                try {
+                  await IPA.fetch(IPA.getApiUrl('/api/delete'), {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ id })
+                  })
+                } catch (e) { }
+              }
+              window.location.reload()
+            })()
+        }
       })
     }
     function onWindowsLoad() {

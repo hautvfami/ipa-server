@@ -161,10 +161,15 @@
             <div class="date">${IPA.langString('Upload Date: ')} ${dayjs(row.date).fromNow()} | ${dayjs(row.date).format('HH:mm MM/DD/YY')}</div>
             </div>
 
-            ${isHome ? '' : `<div class='col'>
-                <div onclick="${onInstallClick(row)}" style="pointer-events:auto;" class="right">${IPA.langString('Download')}</div>
-                <br>
-                <div onclick=\"onClickDelete('${row.id}')\" style=\"text-align: center;\" class=\"version\"> ${IPA.langString('Delete')} </div>
+            ${isHome ? '' : `<div class='col actions'>
+                <input type="checkbox" class="item-select" data-id="${row.id}" onclick="event.stopPropagation();">
+                <span class="download-icon hit-area" onclick="${onInstallClick(row)}" title="${IPA.langString('Download')}" style="pointer-events:auto;">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                    <polyline points="7 10 12 15 17 10"/>
+                    <line x1="12" y1="15" x2="12" y2="3"/>
+                  </svg>
+                </span>
             </div>`}
       </div>
 

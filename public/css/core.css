@@ -24,6 +24,7 @@
     border-bottom: .5px solid #eee;
     display: flex;
     flex-direction: row;
+    align-items: center;
     font-weight: 100;
 }
 
@@ -80,6 +81,41 @@
 #list .row .name {
     display: flex;
     align-items: center;
+}
+
+#list .row .actions {
+    display: flex;
+    flex-direction: column;
+    /* stack vertically */
+    align-items: flex-end;
+    /* stick to the right inside container */
+    gap: 8px;
+    margin-left: auto;
+    /* push to right edge */
+    padding-right: 8px;
+    /* safe padding */
+}
+
+#list .row .actions .item-select {
+    margin-top: 0;
+    margin-right: 8px;
+    width: 18px;
+    height: 18px;
+}
+
+#list .row .actions .download-icon {
+    color: var(--app-primary);
+    margin-top: 0;
+    cursor: pointer;
+}
+
+#list .row .actions .hit-area {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px;
+    /* bigger tap target */
+    border-radius: 8px;
 }
 
 .tag {
