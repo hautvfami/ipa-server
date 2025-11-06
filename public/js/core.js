@@ -144,8 +144,9 @@
             var isHome = (window.location && window.location.pathname === '/')
             var isApp = (window.location && window.location.pathname.indexOf('/app') === 0)
             var rowClass = 'row' + ((isApp && row.current) ? ' current' : '')
+            const clickHandler = isApp ? `selectApp('${row.id}')` : `goToLink(event, '/app?id=${row.id}')`
             return `
-        <a class='${rowClass}' onclick="${`goToLink(event, '/app?id=${row.id}')`}">
+        <a class='${rowClass}' onclick="${clickHandler}">
             <img class="icon" data-normal="${row.webIcon}" alt="">
             <div class="center">
             <div class="name">
