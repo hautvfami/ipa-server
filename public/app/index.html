@@ -137,8 +137,11 @@
     <div id="info" class="mb-4"></div>
     <div id="list"></div>
     <div id="bulk-actions" class="d-none"
-      style="position: sticky; bottom: 0; background: #fff; padding: .75rem; border-top: 1px solid #eee; display: flex; justify-content: space-between; align-items: center;">
-      <div><strong id="bulk-count">0</strong> selected</div>
+      style="position: sticky; bottom: 0; background: #fff; padding: .75rem; border-top: 1px solid #eee; display: flex; justify-content: space-between; align-items: center; gap: 0.5rem;">
+      <div style="display: flex; gap: 0.5rem; align-items: center;">
+        <button id="bulk-check-old" class="btn btn-outline-secondary btn-sm">Check old versions</button>
+        <div><strong id="bulk-count">0</strong> selected</div>
+      </div>
       <button id="bulk-delete" class="btn btn-danger btn-sm">Delete selected</button>
     </div>
   </div>
@@ -294,6 +297,14 @@
         const bulkBar = document.getElementById('bulk-actions')
         const bulkCount = document.getElementById('bulk-count')
         const bulkDelete = document.getElementById('bulk-delete')
+        const bulkCheckOld = document.getElementById('bulk-check-old')
+
+        // Store item data with dates for comparison
+        const itemDataMap = new Map()
+        row.history.forEach(item => {
+          itemDataMap.set(item.id, item)
+        })
+
         function updateBulkBar() {
           if (selected.size > 0) {
             bulkBar.classList.remove('d-none')
@@ -302,6 +313,7 @@
             bulkBar.classList.add('d-none')
           }
         }
+
         document.querySelectorAll('#list .item-select').forEach(cb => {
           cb.addEventListener('change', (e) => {
             const id = e.target.getAttribute('data-id')
@@ -309,6 +321,33 @@
             updateBulkBar()
           })
         })
+
+        // Check old versions (different month from current)
+        bulkCheckOld.onclick = () => {
+          const now = new Date()
+          const currentMonth = now.getMonth()
+          const currentYear = now.getFullYear()
+
+          document.querySelectorAll('#list .item-select').forEach(cb => {
+            const id = cb.getAttribute('data-id')
+            const item = itemDataMap.get(id)
+            if (item) {
+              const itemDate = new Date(item.date)
+              const itemMonth = itemDate.getMonth()
+              const itemYear = itemDate.getFullYear()
+
+              // Check if item is from different month/year
+              if (itemYear !== currentYear || itemMonth !== currentMonth) {
+                cb.checked = true
+                selected.add(id)
+              } else {
+                cb.checked = false
+                selected.delete(id)
+              }
+            }
+          })
+          updateBulkBar()
+        }
         bulkDelete.onclick = async () => {
           const confirmed = await customConfirm(IPA.langString('Confirm to Delete?'), 'Delete Items')
           if (!confirmed) return
