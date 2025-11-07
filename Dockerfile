@@ -1,5 +1,5 @@
 # builder
-FROM golang:1.18 AS builder
+FROM golang:1.22 AS builder
 COPY go.mod /src/
 COPY go.sum /src/
 RUN cd /src && go mod download
