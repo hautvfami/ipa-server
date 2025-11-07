@@ -16,11 +16,10 @@ test::
 	go test ./...
 
 docker-build::
-	docker build -t hautvfami/ipa-server:latest -t hautvfami/ipa-server:v1.3 .
+	docker buildx build --platform linux/amd64,linux/arm64 -t hautvfami/ipa-server:latest -t hautvfami/ipa-server:v1.3 --push .
 
 docker-push::
-	docker push hautvfami/ipa-server:v1.3
-	docker push hautvfami/ipa-server:latest
+	@echo "Images are pushed during docker-build step"
 
-deploy-hub:: docker-build docker-push
-	@echo "✅ Deployed hautvfami/ipa-server:v1.3 to Docker Hub"
+docker-hub:: docker-build
+	@echo "✅ Deployed hautvfami/ipa-server:v1.3 (amd64 + arm64) to Docker Hub"
