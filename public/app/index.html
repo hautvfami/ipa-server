@@ -85,6 +85,44 @@
       width: 16px;
       height: auto;
     }
+
+    /* Custom Modal Styles */
+    #customModal .modal-content,
+    #customAlert .modal-content {
+      border-radius: 12px;
+      border: none;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+    }
+
+    #customModal .modal-header,
+    #customAlert .modal-header {
+      border-bottom: 1px solid #eee;
+      padding: 1.25rem 1.5rem;
+    }
+
+    #customModal .modal-body,
+    #customAlert .modal-body {
+      padding: 1.5rem;
+      font-size: 1rem;
+      line-height: 1.6;
+      white-space: pre-line;
+    }
+
+    #customModal .modal-footer,
+    #customAlert .modal-footer {
+      border-top: 1px solid #eee;
+      padding: 1rem 1.5rem;
+    }
+
+    #customModal #customModalConfirm {
+      background-color: var(--app-primary);
+      border-color: var(--app-primary);
+    }
+
+    #customModal #customModalConfirm:hover {
+      background-color: #e0450f;
+      border-color: #e0450f;
+    }
   </style>
 </head>
 
@@ -104,7 +142,95 @@
       <button id="bulk-delete" class="btn btn-danger btn-sm">Delete selected</button>
     </div>
   </div>
+
+  <!-- Custom Modal Dialog -->
+  <div class="modal fade" id="customModal" tabindex="-1" aria-labelledby="customModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="customModalLabel">Confirm</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body" id="customModalBody">
+          <!-- Content will be set dynamically -->
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" id="customModalCancel">Cancel</button>
+          <button type="button" class="btn btn-primary" id="customModalConfirm">Confirm</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Alert Modal -->
+  <div class="modal fade" id="customAlert" tabindex="-1" aria-labelledby="customAlertLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="customAlertLabel">Notice</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body" id="customAlertBody">
+          <!-- Content will be set dynamically -->
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-primary" data-bs-dismiss="modal">OK</button>
+        </div>
+      </div>
+    </div>
+  </div>
   <script type="text/javascript">
+
+    // Custom Dialog Helpers
+    function customConfirm(message, title = 'Confirm') {
+      return new Promise((resolve) => {
+        const modal = new bootstrap.Modal(document.getElementById('customModal'))
+        document.getElementById('customModalLabel').textContent = title
+        document.getElementById('customModalBody').textContent = message
+        const confirmBtn = document.getElementById('customModalConfirm')
+        const cancelBtn = document.getElementById('customModalCancel')
+
+        const handleConfirm = () => {
+          modal.hide()
+          confirmBtn.removeEventListener('click', handleConfirm)
+          cancelBtn.removeEventListener('click', handleCancel)
+          resolve(true)
+        }
+
+        const handleCancel = () => {
+          modal.hide()
+          confirmBtn.removeEventListener('click', handleConfirm)
+          cancelBtn.removeEventListener('click', handleCancel)
+          resolve(false)
+        }
+
+        confirmBtn.addEventListener('click', handleConfirm)
+        cancelBtn.addEventListener('click', handleCancel)
+        modal.show()
+      })
+    }
+
+    function customAlert(message, title = 'Notice') {
+      return new Promise((resolve) => {
+        const modal = new bootstrap.Modal(document.getElementById('customAlert'))
+        document.getElementById('customAlertLabel').textContent = title
+        document.getElementById('customAlertBody').textContent = message
+        const okBtn = document.querySelector('#customAlert .btn-primary')
+
+        const handleOk = () => {
+          modal.hide()
+          okBtn.removeEventListener('click', handleOk)
+          resolve()
+        }
+
+        okBtn.addEventListener('click', handleOk)
+        modal.show()
+      })
+    }
+
+    // Export to window for use in other scripts
+    window.customAlert = customAlert
+    window.customConfirm = customConfirm
 
     // init lazy load
     const instance = Layzr({
@@ -183,8 +309,9 @@
             updateBulkBar()
           })
         })
-        bulkDelete.onclick = () => {
-          if (!confirm(IPA.langString('Confirm to Delete?'))) return
+        bulkDelete.onclick = async () => {
+          const confirmed = await customConfirm(IPA.langString('Confirm to Delete?'), 'Delete Items')
+          if (!confirmed) return
           const ids = Array.from(selected)
           const currentId = query().id
           // Gọi song song tất cả requests, không dừng khi có lỗi
@@ -199,11 +326,12 @@
                 return { err: err.message || 'Unknown error' }
               })
             )
-          ).then(() => {
+          ).then(async () => {
             // Fetch lại danh sách để kiểm tra còn items nào không
-            IPA.fetch(IPA.getApiUrl('/api/list')).then(list => {
+            IPA.fetch(IPA.getApiUrl('/api/list')).then(async list => {
               if (list.length === 0) {
                 // Xóa hết → về home
+                await customAlert(IPA.langString('Delete Success!'), 'Success')
                 window.location.href = '/'
               } else {
                 // Còn items → kiểm tra item hiện tại có bị xóa không
@@ -283,9 +411,10 @@
       }
     }
 
-    function onClickDelete(id) {
+    async function onClickDelete(id) {
       event.stopPropagation();
-      if (!confirm(IPA.langString('Confirm to Delete?'))) {
+      const confirmed = await customConfirm(IPA.langString('Confirm to Delete?'), 'Delete Item')
+      if (!confirmed) {
         return
       }
       IPA.fetch(IPA.getApiUrl('/api/delete'), {
@@ -296,13 +425,17 @@
         body: JSON.stringify({
           id: id,
         }),
-      }).then(json => {
+      }).then(async json => {
         if (json.err) {
-          alert(json.err)
+          await customAlert(json.err, 'Error')
           return
         }
 
-        if (confirm(`${IPA.langString('Delete Success!')}\n${IPA.langString('Back to home?')}`)) {
+        const goHome = await customConfirm(
+          `${IPA.langString('Delete Success!')}\n${IPA.langString('Back to home?')}`,
+          'Success'
+        )
+        if (goHome) {
           window.location.href = '/'
         } else {
           onWindowsLoad()

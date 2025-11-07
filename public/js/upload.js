@@ -11,7 +11,12 @@ function upload(file) {
         // e.target.value = ''
         uploading = false
         if (json.err) {
-            alert(json.err)
+            // Try to use custom alert if available, fallback to browser alert
+            if (window.customAlert) {
+                customAlert(json.err, 'Error')
+            } else {
+                alert(json.err)
+            }
             return
         }
         loadList()
