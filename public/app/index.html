@@ -186,18 +186,42 @@
         bulkDelete.onclick = () => {
           if (!confirm(IPA.langString('Confirm to Delete?'))) return
           const ids = Array.from(selected)
-            ; (async () => {
-              for (const id of ids) {
-                try {
-                  await IPA.fetch(IPA.getApiUrl('/api/delete'), {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ id })
-                  })
-                } catch (e) { }
+          const currentId = query().id
+          // Gọi song song tất cả requests, không dừng khi có lỗi
+          Promise.allSettled(
+            ids.map(id =>
+              IPA.fetch(IPA.getApiUrl('/api/delete'), {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id })
+              }).catch(err => {
+                console.error('Delete failed for id:', id, err)
+                return { err: err.message || 'Unknown error' }
+              })
+            )
+          ).then(() => {
+            // Fetch lại danh sách để kiểm tra còn items nào không
+            IPA.fetch(IPA.getApiUrl('/api/list')).then(list => {
+              if (list.length === 0) {
+                // Xóa hết → về home
+                window.location.href = '/'
+              } else {
+                // Còn items → kiểm tra item hiện tại có bị xóa không
+                const currentId = query().id
+                if (ids.includes(currentId)) {
+                  // Item hiện tại bị xóa → chọn item đầu tiên còn lại
+                  const firstId = list[0].id
+                  selectApp(firstId)
+                } else {
+                  // Item hiện tại không bị xóa → chỉ reload list, giữ nguyên item hiện tại
+                  loadInfo(currentId)
+                }
               }
+            }).catch(() => {
+              // Nếu fetch list lỗi, reload trang
               window.location.reload()
-            })()
+            })
+          })
         }
       })
     }
