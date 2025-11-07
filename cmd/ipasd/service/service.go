@@ -62,6 +62,7 @@ func (i *Item) String() string {
 type Service interface {
 	List(publicURL string) ([]*Item, error)
 	Find(id string, publicURL string) (*Item, error)
+	FindByIdentifier(identifier string, publicURL string) (*Item, error)
 	History(id string, publicURL string) ([]*Item, error)
 	Delete(id string) error
 	Add(r Reader, t AppInfoType) (string, error)
@@ -121,6 +122,19 @@ func (s *service) Find(id string, publicURL string) (*Item, error) {
 	s.lock.RLock()
 	defer s.lock.RUnlock()
 	app, err := s.find(id)
+	if err != nil {
+		return nil, err
+	}
+
+	item := s.itemInfo(app, publicURL)
+	item.History = s.history(app, publicURL)
+	return item, nil
+}
+
+func (s *service) FindByIdentifier(identifier string, publicURL string) (*Item, error) {
+	s.lock.RLock()
+	defer s.lock.RUnlock()
+	app, err := s.findByIdentifier(identifier)
 	if err != nil {
 		return nil, err
 	}
@@ -284,6 +298,22 @@ func (s *service) find(id string) (*AppInfo, error) {
 		}
 	}
 	return nil, ErrIdNotFound
+}
+
+func (s *service) findByIdentifier(identifier string) (*AppInfo, error) {
+	// Tìm item mới nhất có identifier này
+	var found *AppInfo
+	for _, row := range s.list {
+		if row.Identifier == identifier {
+			if found == nil || row.Date.After(found.Date) {
+				found = row
+			}
+		}
+	}
+	if found == nil {
+		return nil, ErrIdNotFound
+	}
+	return found, nil
 }
 
 // get public url

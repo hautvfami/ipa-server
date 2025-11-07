@@ -225,19 +225,62 @@
         }
       })
     }
-    function onWindowsLoad() {
-      const id = query().id
-      loadDeleteEnabled().then(() => loadInfo(id))
+    async function resolveAppId(idOrAid) {
+      // Nếu là id (16-32 ký tự alphanumeric) → dùng trực tiếp
+      if (/^[0-9a-zA-Z]{16,32}$/.test(idOrAid)) {
+        return idOrAid
+      }
+      // Nếu là aid (identifier) → gọi API với query param aid
+      try {
+        const item = await IPA.fetch(IPA.getApiUrl(`/api/info/dummy?aid=${encodeURIComponent(idOrAid)}`))
+        return item.id
+      } catch (e) {
+        console.error('Failed to resolve identifier:', idOrAid, e)
+        return null
+      }
     }
 
-    function selectApp(id) {
-      history.pushState({ id }, '', '/app?id=' + id)
-      loadInfo(id)
+    async function onWindowsLoad() {
+      const params = query()
+      const idOrAid = params.id || params.aid
+      if (!idOrAid) {
+        window.location.href = '/'
+        return
+      }
+      await loadDeleteEnabled()
+      const resolvedId = await resolveAppId(idOrAid)
+      if (!resolvedId) {
+        // Không tìm thấy → về home
+        window.location.href = '/'
+        return
+      }
+      loadInfo(resolvedId)
+      // Cập nhật URL nếu dùng aid
+      if (params.aid && !params.id) {
+        history.replaceState({ id: resolvedId }, '', '/app?id=' + resolvedId)
+      }
     }
 
-    window.onpopstate = function (ev) {
-      const id = (ev.state && ev.state.id) || query().id
-      if (id) loadInfo(id)
+    async function selectApp(idOrAid) {
+      const resolvedId = await resolveAppId(idOrAid)
+      if (!resolvedId) {
+        window.location.href = '/'
+        return
+      }
+      history.pushState({ id: resolvedId }, '', '/app?id=' + resolvedId)
+      loadInfo(resolvedId)
+    }
+
+    window.onpopstate = async function (ev) {
+      const idOrAid = (ev.state && ev.state.id) || query().id || query().aid
+      if (idOrAid) {
+        const resolvedId = await resolveAppId(idOrAid)
+        if (resolvedId) {
+          loadInfo(resolvedId)
+        } else {
+          window.location.href = '/'
+        }
+      }
     }
 
     function onClickDelete(id) {
