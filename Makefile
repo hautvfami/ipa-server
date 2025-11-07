@@ -14,3 +14,13 @@ build::
 
 test::
 	go test ./...
+
+docker-build::
+	docker build -t hautvfami/ipa-server:latest -t hautvfami/ipa-server:v1.3 .
+
+docker-push::
+	docker push hautvfami/ipa-server:v1.3
+	docker push hautvfami/ipa-server:latest
+
+deploy-hub:: docker-build docker-push
+	@echo "✅ Deployed hautvfami/ipa-server:v1.3 to Docker Hub"
