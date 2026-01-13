@@ -21,8 +21,9 @@ import (
 )
 
 type param struct {
-	publicURL string
-	id        string
+	publicURL  string
+	id         string
+	identifier string // aid
 }
 
 type delParam struct {
@@ -55,6 +56,9 @@ func MakeListEndpoint(srv Service) endpoint.Endpoint {
 func MakeFindEndpoint(srv Service) endpoint.Endpoint {
 	return func(ctx context.Context, request interface{}) (interface{}, error) {
 		p := request.(param)
+		if p.identifier != "" {
+			return srv.FindByIdentifier(p.identifier, p.publicURL)
+		}
 		return srv.Find(p.id, p.publicURL)
 	}
 }
@@ -122,7 +126,14 @@ func DecodeListRequest(_ context.Context, r *http.Request) (interface{}, error) 
 }
 
 func DecodeFindRequest(_ context.Context, r *http.Request) (interface{}, error) {
-	// http://localhost/api/info/{id}
+	// http://localhost/api/info/{id} hoặc /api/info/{id}?aid=...
+	aid := r.URL.Query().Get("aid")
+	if aid != "" {
+		// Tìm bằng identifier (aid), bỏ qua path id
+		return param{publicURL: publicURL(r), identifier: aid}, nil
+	}
+	
+	// Tìm bằng id từ path
 	id := filepath.Base(r.URL.Path)
 	if id == "" {
 		return nil, ErrIdInvalid

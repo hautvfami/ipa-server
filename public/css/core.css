@@ -1,3 +1,15 @@
+:root {
+    --app-primary: #F7541C;
+    --bs-primary: #F7541C;
+    --bs-primary-rgb: 247, 84, 28;
+}
+
+/* ensure bootstrap primary buttons use our color */
+.btn-primary {
+    background-color: var(--bs-primary) !important;
+    border-color: var(--bs-primary) !important;
+}
+
 /* list */
 
 #list {
@@ -12,7 +24,14 @@
     border-bottom: .5px solid #eee;
     display: flex;
     flex-direction: row;
+    align-items: center;
     font-weight: 100;
+}
+
+#list .row.current {
+    border: 1px solid rgba(247, 84, 28, 0.35);
+    background: rgba(247, 84, 28, 0.04);
+    border-radius: 8px;
 }
 
 #list .row img {
@@ -20,6 +39,11 @@
     height: 4em;
     border-radius: 20%;
     box-shadow: 0 0 4px #eee;
+    padding: 0 !important;
+    /* override bootstrap img padding if any */
+    margin: 0;
+    /* avoid unexpected offset */
+    display: block;
 }
 
 #list .row .center {
@@ -42,9 +66,9 @@
 }
 
 #list .row .right {
-    border: 1px solid #1890ff;
+    border: 1px solid var(--app-primary);
     border-radius: 4px;
-    color: #1890ff;
+    color: var(--app-primary);
     padding: 4px 14px;
     align-self: center;
 }
@@ -59,11 +83,46 @@
     align-items: center;
 }
 
+#list .row .actions {
+    display: flex;
+    flex-direction: column;
+    /* stack vertically */
+    align-items: flex-end;
+    /* stick to the right inside container */
+    gap: 8px;
+    margin-left: auto;
+    /* push to right edge */
+    padding-right: 8px;
+    /* safe padding */
+}
+
+#list .row .actions .item-select {
+    margin-top: 0;
+    margin-right: 8px;
+    width: 18px;
+    height: 18px;
+}
+
+#list .row .actions .download-icon {
+    color: var(--app-primary);
+    margin-top: 0;
+    cursor: pointer;
+}
+
+#list .row .actions .hit-area {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px;
+    /* bigger tap target */
+    border-radius: 8px;
+}
+
 .tag {
     padding: 0px 3px;
     font-size: 10px;
-    color: #1890ff;
-    border: 1px #1890ff solid;
+    color: var(--app-primary);
+    border: 1px var(--app-primary) solid;
     border-radius: 2px;
     margin-left: 6px;
 }
@@ -73,8 +132,17 @@
     height: auto;
     box-shadow: none;
     margin: 0 0 0 4px;
+    opacity: 1;
+    filter: none;
 }
 
 #list .row .icon-tag.android {
     width: 17px;
+    /* Android green #3DDC84 via filter */
+    filter: invert(68%) sepia(25%) saturate(1128%) hue-rotate(87deg) brightness(93%) contrast(96%);
+}
+
+#list .row .icon-tag.ios {
+    /* solid black */
+    filter: brightness(0) saturate(100%);
 }

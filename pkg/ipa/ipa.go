@@ -127,17 +127,21 @@ func Parse(readerAt io.ReaderAt, size int64) (*IPA, error) {
 	for _, f := range iconFiles {
 		size, err := iconSize(f.Name)
 		if err != nil {
-			return nil, err
+			// Skip invalid icon files, continue with others
+			continue
 		}
 		if size > maxSize {
 			maxSize = size
 			iconFile = f
 		}
 	}
-	// parse icon
-	img, err := parseIconImage(iconFile)
-	if err == nil {
-		app.icon = img
+	// parse icon only if icon file found
+	if iconFile != nil {
+		img, err := parseIconImage(iconFile)
+		if err == nil {
+			app.icon = img
+		}
+		// If parse fails, icon remains nil (will use default icon)
 	}
 
 	// Error memory leak
@@ -178,7 +182,6 @@ func iconSize(fileName string) (s int, err error) {
 }
 
 func parseIconImage(iconFile *zip.File) (image.Image, error) {
-
 	if iconFile == nil {
 		return nil, errors.New("icon file is nil")
 	}
@@ -188,15 +191,19 @@ func parseIconImage(iconFile *zip.File) (image.Image, error) {
 		return nil, err
 	}
 	defer f.Close()
+	
 	buf, err := seekbuf.Open(f, seekbuf.MemoryMode)
 	if err != nil {
 		return nil, err
 	}
 	defer buf.Close()
 
+	// Try to decode as standard PNG first
 	img, err := png.Decode(buf)
 	if err != nil {
-		// try fix to std png
+		// If standard PNG decode fails, try to fix CGBI PNG format (iOS specific)
+		// Reset buffer position for second decode attempt
+		buf.Seek(0, io.SeekStart)
 		cgbi, err := ipaPng.Decode(buf)
 		if err != nil {
 			return nil, err

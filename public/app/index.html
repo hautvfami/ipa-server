@@ -1,8 +1,11 @@
 <html>
+
 <head>
   <meta charset="utf-8">
   <meta http-equiv="X-UA-Compatible" content="IE=edge" />
   <meta name="viewport" content="width=device-width,minimum-scale=1.0,maximum-scale=1.0,user-scalable=no" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"
+    integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
   <script type="text/javascript" src="/js/layzr.min.js"></script>
   <script type="text/javascript" src="/js/dayjs.min.js"></script>
   <script type="text/javascript" src="/js/dayjs.zh-cn.min.js"></script>
@@ -10,7 +13,7 @@
   <script type="text/javascript" src="/js/qrcode.min.js"></script>
   <script type="text/javascript" src="/js/core.js"></script>
   <link rel="stylesheet" type="text/css" href="/css/core.css">
-  <title>IPA Server</title>
+  <title>Store</title>
   <style type="text/css">
     * {
       padding: 0;
@@ -18,6 +21,7 @@
       font-size: 1em;
       font-family: sans-serif;
     }
+
     #info {
       display: flex;
       flex-direction: column;
@@ -27,54 +31,209 @@
       padding: 4em 0 0 0;
       font-weight: 100;
     }
+
     #info .name {
       color: #505556;
       font-size: 1.6em;
       font-weight: 500;
       margin: 1em 0;
     }
+
     #info img.icon {
       width: 7.5em;
       height: 7.5em;
       border-radius: 20%;
       box-shadow: 0 0 4px #eee;
     }
+
     #info .qrcode img {
       margin: 1em;
       width: 10rem;
     }
+
     #info .install {
-      background: #1890ff;
+      background: var(--app-primary);
       border-radius: 5em;
       padding: 10px 5em;
       font-size: 1em;
       font-weight: 100;
       color: #fff;
       margin: 2em 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
     }
+
     #info .delete {
       text-decoration: underline;
     }
+
     #info .delete:hover {
-      cursor:pointer;
+      cursor: pointer;
     }
+
     #info .date {
       margin-top: 4px;
       display: flex;
     }
+
     #info .date .title {
       margin: 0 4px;
     }
+
     #info .type {
       width: 16px;
       height: auto;
     }
+
+    /* Custom Modal Styles */
+    #customModal .modal-content,
+    #customAlert .modal-content {
+      border-radius: 12px;
+      border: none;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+    }
+
+    #customModal .modal-header,
+    #customAlert .modal-header {
+      border-bottom: 1px solid #eee;
+      padding: 1.25rem 1.5rem;
+    }
+
+    #customModal .modal-body,
+    #customAlert .modal-body {
+      padding: 1.5rem;
+      font-size: 1rem;
+      line-height: 1.6;
+      white-space: pre-line;
+    }
+
+    #customModal .modal-footer,
+    #customAlert .modal-footer {
+      border-top: 1px solid #eee;
+      padding: 1rem 1.5rem;
+    }
+
+    #customModal #customModalConfirm {
+      background-color: var(--app-primary);
+      border-color: var(--app-primary);
+    }
+
+    #customModal #customModalConfirm:hover {
+      background-color: #e0450f;
+      border-color: #e0450f;
+    }
   </style>
 </head>
+
 <body>
-  <div id="info"></div>
-  <div id="list"></div>
+  <nav class="navbar navbar-expand-lg navbar-light bg-light">
+    <div class="container">
+      <a class="navbar-brand" href="/">Store</a>
+    </div>
+  </nav>
+
+  <div class="container py-4">
+    <div id="info" class="mb-4"></div>
+    <div id="list"></div>
+    <div id="bulk-actions" class="d-none"
+      style="position: sticky; bottom: 0; background: #fff; padding: .75rem; border-top: 1px solid #eee; display: flex; justify-content: space-between; align-items: center; gap: 0.5rem;">
+      <div style="display: flex; gap: 0.5rem; align-items: center;">
+        <button id="bulk-check-old" class="btn btn-outline-secondary btn-sm">Check old versions</button>
+        <div><strong id="bulk-count">0</strong> selected</div>
+      </div>
+      <button id="bulk-delete" class="btn btn-danger btn-sm">Delete selected</button>
+    </div>
+  </div>
+
+  <!-- Custom Modal Dialog -->
+  <div class="modal fade" id="customModal" tabindex="-1" aria-labelledby="customModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="customModalLabel">Confirm</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body" id="customModalBody">
+          <!-- Content will be set dynamically -->
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" id="customModalCancel">Cancel</button>
+          <button type="button" class="btn btn-primary" id="customModalConfirm">Confirm</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Alert Modal -->
+  <div class="modal fade" id="customAlert" tabindex="-1" aria-labelledby="customAlertLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="customAlertLabel">Notice</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body" id="customAlertBody">
+          <!-- Content will be set dynamically -->
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-primary" data-bs-dismiss="modal">OK</button>
+        </div>
+      </div>
+    </div>
+  </div>
   <script type="text/javascript">
+
+    // Custom Dialog Helpers
+    function customConfirm(message, title = 'Confirm') {
+      return new Promise((resolve) => {
+        const modal = new bootstrap.Modal(document.getElementById('customModal'))
+        document.getElementById('customModalLabel').textContent = title
+        document.getElementById('customModalBody').textContent = message
+        const confirmBtn = document.getElementById('customModalConfirm')
+        const cancelBtn = document.getElementById('customModalCancel')
+
+        const handleConfirm = () => {
+          modal.hide()
+          confirmBtn.removeEventListener('click', handleConfirm)
+          cancelBtn.removeEventListener('click', handleCancel)
+          resolve(true)
+        }
+
+        const handleCancel = () => {
+          modal.hide()
+          confirmBtn.removeEventListener('click', handleConfirm)
+          cancelBtn.removeEventListener('click', handleCancel)
+          resolve(false)
+        }
+
+        confirmBtn.addEventListener('click', handleConfirm)
+        cancelBtn.addEventListener('click', handleCancel)
+        modal.show()
+      })
+    }
+
+    function customAlert(message, title = 'Notice') {
+      return new Promise((resolve) => {
+        const modal = new bootstrap.Modal(document.getElementById('customAlert'))
+        document.getElementById('customAlertLabel').textContent = title
+        document.getElementById('customAlertBody').textContent = message
+        const okBtn = document.querySelector('#customAlert .btn-primary')
+
+        const handleOk = () => {
+          modal.hide()
+          okBtn.removeEventListener('click', handleOk)
+          resolve()
+        }
+
+        okBtn.addEventListener('click', handleOk)
+        modal.show()
+      })
+    }
+
+    // Export to window for use in other scripts
+    window.customAlert = customAlert
+    window.customConfirm = customConfirm
 
     // init lazy load
     const instance = Layzr({
@@ -96,23 +255,31 @@
         text: window.location.href,
         width: 256,
         height: 256,
-        colorDark : "#000000",
-        colorLight : "#ffffff",
-        correctLevel : QRCode.CorrectLevel.H
+        colorDark: "#000000",
+        colorLight: "#ffffff",
+        correctLevel: QRCode.CorrectLevel.H
       });
     }
 
-    function loadInfo(del) {
-      IPA.fetch(`/api/info/${query().id}?v=${parseInt(new Date().getTime() / 1000)}`).then(row => {
+    let DELETE_ENABLED = false
+    async function loadDeleteEnabled() {
+      try {
+        const d = await IPA.fetch(`/api/delete?v=${parseInt(new Date().getTime() / 1000)}`)
+        DELETE_ENABLED = !!d.delete
+      } catch (e) { DELETE_ENABLED = false }
+    }
+
+    function loadInfo(id) {
+      IPA.fetch(`/api/info/${id}?v=${parseInt(new Date().getTime() / 1000)}`).then(row => {
         document.querySelector('#info').innerHTML = `
           <img class="icon" src="${row.webIcon}" alt="">
           <div class="name">${row.name}</div>
           <div>${row.channel && IPA.langString('Channel') + ': ' + row.channel || ''}</div>
           <div>${IPA.langString('Beta')} - ${row.version}(Build ${row.build}) - ${IPA.sizeStr(row.size)}</div>
           <div class='date'>
-            <img class="type" src="/img/${row.type===0?'ios':'android'}.svg"></img>
+            <img class="type" src="/img/${row.type === 0 ? 'ios' : 'android'}.svg"></img>
             <span class="title">${IPA.langString('Upload Date: ')} ${dayjs(row.date).fromNow()}</span>
-            <span onclick="onClickDelete('${row.id}')" ${del?"":"hidden"} class="delete">${IPA.langString('Delete')}</span>
+            <span onclick="onClickDelete('${row.id}')" ${DELETE_ENABLED ? "" : "hidden"} class="delete">${IPA.langString('Delete')}</span>
           </div>
           <div>${dayjs(row.date).format('HH:mm DD/MM/YY')}</div>
           <div class="qrcode"></div>
@@ -124,17 +291,169 @@
 
         // start lazy load
         instance.update().check().handlers(true)
+
+        // wire selection/bulk actions
+        const selected = new Set()
+        const bulkBar = document.getElementById('bulk-actions')
+        const bulkCount = document.getElementById('bulk-count')
+        const bulkDelete = document.getElementById('bulk-delete')
+        const bulkCheckOld = document.getElementById('bulk-check-old')
+
+        // Store item data with dates for comparison
+        const itemDataMap = new Map()
+        row.history.forEach(item => {
+          itemDataMap.set(item.id, item)
+        })
+
+        function updateBulkBar() {
+          if (selected.size > 0) {
+            bulkBar.classList.remove('d-none')
+            bulkCount.textContent = selected.size
+          } else {
+            bulkBar.classList.add('d-none')
+          }
+        }
+
+        document.querySelectorAll('#list .item-select').forEach(cb => {
+          cb.addEventListener('change', (e) => {
+            const id = e.target.getAttribute('data-id')
+            if (e.target.checked) selected.add(id); else selected.delete(id)
+            updateBulkBar()
+          })
+        })
+
+        // Check old versions (different month from current)
+        bulkCheckOld.onclick = () => {
+          const now = new Date()
+          const currentMonth = now.getMonth()
+          const currentYear = now.getFullYear()
+
+          document.querySelectorAll('#list .item-select').forEach(cb => {
+            const id = cb.getAttribute('data-id')
+            const item = itemDataMap.get(id)
+            if (item) {
+              const itemDate = new Date(item.date)
+              const itemMonth = itemDate.getMonth()
+              const itemYear = itemDate.getFullYear()
+
+              // Check if item is from different month/year
+              if (itemYear !== currentYear || itemMonth !== currentMonth) {
+                cb.checked = true
+                selected.add(id)
+              } else {
+                cb.checked = false
+                selected.delete(id)
+              }
+            }
+          })
+          updateBulkBar()
+        }
+        bulkDelete.onclick = async () => {
+          const confirmed = await customConfirm(IPA.langString('Confirm to Delete?'), 'Delete Items')
+          if (!confirmed) return
+          const ids = Array.from(selected)
+          const currentId = query().id
+          // Gọi song song tất cả requests, không dừng khi có lỗi
+          Promise.allSettled(
+            ids.map(id =>
+              IPA.fetch(IPA.getApiUrl('/api/delete'), {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id })
+              }).catch(err => {
+                console.error('Delete failed for id:', id, err)
+                return { err: err.message || 'Unknown error' }
+              })
+            )
+          ).then(async () => {
+            // Fetch lại danh sách để kiểm tra còn items nào không
+            IPA.fetch(IPA.getApiUrl('/api/list')).then(async list => {
+              if (list.length === 0) {
+                // Xóa hết → về home
+                await customAlert(IPA.langString('Delete Success!'), 'Success')
+                window.location.href = '/'
+              } else {
+                // Còn items → kiểm tra item hiện tại có bị xóa không
+                const currentId = query().id
+                if (ids.includes(currentId)) {
+                  // Item hiện tại bị xóa → chọn item đầu tiên còn lại
+                  const firstId = list[0].id
+                  selectApp(firstId)
+                } else {
+                  // Item hiện tại không bị xóa → chỉ reload list, giữ nguyên item hiện tại
+                  loadInfo(currentId)
+                }
+              }
+            }).catch(() => {
+              // Nếu fetch list lỗi, reload trang
+              window.location.reload()
+            })
+          })
+        }
       })
     }
-    function onWindowsLoad() {
-      IPA.fetch(`/api/delete?v=${parseInt(new Date().getTime() / 1000)}`).then(d => {
-        loadInfo(d.delete)
-      })
+    async function resolveAppId(idOrAid) {
+      // Nếu là id (16-32 ký tự alphanumeric) → dùng trực tiếp
+      if (/^[0-9a-zA-Z]{16,32}$/.test(idOrAid)) {
+        return idOrAid
+      }
+      // Nếu là aid (identifier) → gọi API với query param aid
+      try {
+        const item = await IPA.fetch(IPA.getApiUrl(`/api/info/dummy?aid=${encodeURIComponent(idOrAid)}`))
+        return item.id
+      } catch (e) {
+        console.error('Failed to resolve identifier:', idOrAid, e)
+        return null
+      }
     }
 
-    function onClickDelete(id) {
+    async function onWindowsLoad() {
+      const params = query()
+      const idOrAid = params.id || params.aid
+      if (!idOrAid) {
+        window.location.href = '/'
+        return
+      }
+      await loadDeleteEnabled()
+      const resolvedId = await resolveAppId(idOrAid)
+      if (!resolvedId) {
+        // Không tìm thấy → về home
+        window.location.href = '/'
+        return
+      }
+      loadInfo(resolvedId)
+      // Cập nhật URL nếu dùng aid
+      if (params.aid && !params.id) {
+        history.replaceState({ id: resolvedId }, '', '/app?id=' + resolvedId)
+      }
+    }
+
+    async function selectApp(idOrAid) {
+      const resolvedId = await resolveAppId(idOrAid)
+      if (!resolvedId) {
+        window.location.href = '/'
+        return
+      }
+      history.pushState({ id: resolvedId }, '', '/app?id=' + resolvedId)
+      loadInfo(resolvedId)
+    }
+
+    window.onpopstate = async function (ev) {
+      const idOrAid = (ev.state && ev.state.id) || query().id || query().aid
+      if (idOrAid) {
+        const resolvedId = await resolveAppId(idOrAid)
+        if (resolvedId) {
+          loadInfo(resolvedId)
+        } else {
+          window.location.href = '/'
+        }
+      }
+    }
+
+    async function onClickDelete(id) {
       event.stopPropagation();
-      if (!confirm(IPA.langString('Confirm to Delete?'))) {
+      const confirmed = await customConfirm(IPA.langString('Confirm to Delete?'), 'Delete Item')
+      if (!confirmed) {
         return
       }
       IPA.fetch(IPA.getApiUrl('/api/delete'), {
@@ -145,13 +464,17 @@
         body: JSON.stringify({
           id: id,
         }),
-      }).then(json => {
+      }).then(async json => {
         if (json.err) {
-          alert(json.err)
+          await customAlert(json.err, 'Error')
           return
         }
-        
-        if (confirm(`${IPA.langString('Delete Success!')}\n${IPA.langString('Back to home?')}`)) {
+
+        const goHome = await customConfirm(
+          `${IPA.langString('Delete Success!')}\n${IPA.langString('Back to home?')}`,
+          'Success'
+        )
+        if (goHome) {
           window.location.href = '/'
         } else {
           onWindowsLoad()
@@ -162,5 +485,9 @@
     }
     window.addEventListener('load', onWindowsLoad)
   </script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+    integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz"
+    crossorigin="anonymous"></script>
 </body>
+
 </html>
